@@ -7,6 +7,31 @@ export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isAutoPlay, setIsAutoPlay] = useState(true);
 
+  const [form, setForm] = useState({ name: '', email: '', message: '' });
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [statusMsg, setStatusMsg] = useState('');
+
+  async function handleContactSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setStatus('sending');
+    setStatusMsg('');
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to send');
+      setStatus('sent');
+      setStatusMsg('Thank you! Your message has been received.');
+      setForm({ name: '', email: '', message: '' });
+    } catch (err: any) {
+      setStatus('error');
+      setStatusMsg(err.message || 'Something went wrong. Please try again.');
+    }
+  }
+
   const slides = [
     {
       title: "Excellence in Education",
@@ -457,6 +482,51 @@ export default function Home() {
               <p>ISMT College</p>
               <p>Kathmandu, Nepal</p>
             </div>
+          </div>
+
+          {/* Contact Form */}
+          <div className="mt-12 max-w-2xl mx-auto">
+            <h3 className="text-3xl font-bold text-center mb-8 text-primary">Send Us a Message</h3>
+            <form onSubmit={handleContactSubmit} className="bg-gray-50 p-8 rounded-lg shadow-lg space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <input
+                  type="text"
+                  required
+                  placeholder="Your Name"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+                <input
+                  type="email"
+                  required
+                  placeholder="Your Email"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary"
+                />
+              </div>
+              <textarea
+                required
+                rows={5}
+                placeholder="Your Message"
+                value={form.message}
+                onChange={(e) => setForm({ ...form, message: e.target.value })}
+                className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+              <button
+                type="submit"
+                disabled={status === 'sending'}
+                className="w-full bg-primary text-white font-bold py-3 rounded-lg hover:bg-blue-800 transition disabled:opacity-60"
+              >
+                {status === 'sending' ? 'Sending...' : 'Send Message'}
+              </button>
+              {statusMsg && (
+                <p className={`text-center font-medium ${status === 'error' ? 'text-red-600' : 'text-green-600'}`}>
+                  {statusMsg}
+                </p>
+              )}
+            </form>
           </div>
         </div>
       </section>
